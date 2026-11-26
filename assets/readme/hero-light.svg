@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 488" width="1200" height="488" role="img" aria-labelledby="title desc">
+  <title id="title">hermes-notify architecture (light)</title>
+  <desc id="desc">Shared Discord outbox and kind-based channel router: CLI callers and cubrid-ci-watch events feed notify.sqlite3 with dedupe_key idempotency and flock serialization, delivering via hermes send to Discord channels, recording notes in work-tracker, and halting unknown deliveries for manual resolve.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0969da"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1a7f37"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1200" height="488" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+
+  <!-- Header Band -->
+  <text x="36" y="45" class="mono" font-size="24" font-weight="700" fill="#1f2328">hermes-notify</text>
+  <text x="36" y="70" class="sans" font-size="14" fill="#59636e">Idempotent Discord outbox, kind-based channel router &amp; standalone CI event notifier</text>
+
+  <!-- Header Pills -->
+  <rect x="730" y="30" width="156" height="28" rx="14" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="808" y="48" text-anchor="middle" class="mono" font-size="12" font-weight="600" fill="#59636e">Python 3.11+ stdlib</text>
+
+  <rect x="896" y="30" width="144" height="28" rx="14" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+  <text x="968" y="48" text-anchor="middle" class="mono" font-size="12" font-weight="600" fill="#9a6700">dedupe_key + flock</text>
+
+  <rect x="1050" y="30" width="114" height="28" rx="14" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="1107" y="48" text-anchor="middle" class="mono" font-size="12" font-weight="600" fill="#0969da">SQLite WAL</text>
+
+  <line x1="36" y1="88" x2="1164" y2="88" stroke="#eaeef2" stroke-width="1.5"/>
+
+  <!-- Column Headers -->
+  <text x="36" y="114" class="sans" font-size="12" font-weight="700" letter-spacing="0.8" fill="#59636e">1. PRODUCERS &amp; WATCHER</text>
+  <text x="370" y="114" class="sans" font-size="12" font-weight="700" letter-spacing="0.8" fill="#0969da">2. SHARED OUTBOX &amp; KIND ROUTER</text>
+  <text x="916" y="114" class="sans" font-size="12" font-weight="700" letter-spacing="0.8" fill="#1a7f37">3. DELIVERY &amp; SIDE EFFECTS</text>
+
+  <!-- Column 1: Producers (x=36..298, w=262) -->
+  <rect x="36" y="128" width="262" height="122" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.25"/>
+  <circle cx="54" cy="151" r="4.5" fill="#0969da"/>
+  <text x="68" y="156" class="sans" font-size="14.5" font-weight="700" fill="#1f2328">CLI &amp; Agent Callers</text>
+  <text x="52" y="184" class="mono" font-size="12" fill="#0969da">enqueue --dedupe-key --kind</text>
+  <text x="52" y="207" class="sans" font-size="12.5" fill="#59636e">Custom cards, PR &amp; ACT gates</text>
+  <text x="52" y="229" class="mono" font-size="11.5" fill="#59636e">Optional --flush · --target</text>
+
+  <rect x="36" y="266" width="262" height="124" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.25"/>
+  <circle cx="54" cy="289" r="4.5" fill="#8250df"/>
+  <text x="68" y="294" class="mono" font-size="14" font-weight="700" fill="#1f2328">cubrid-ci-watch</text>
+  <text x="52" y="322" class="mono" font-size="12" fill="#8250df">events --after &lt;cursor&gt;</text>
+  <text x="52" y="345" class="sans" font-size="12.5" fill="#59636e">Early suite fail &amp; terminal runs</text>
+  <text x="52" y="367" class="mono" font-size="11.5" fill="#59636e">Suppresses superseded HEADs</text>
+
+  <!-- Connector 1 -> 2 (x=298..370) -->
+  <path d="M 298 189 L 316 189 L 316 328 L 298 328" fill="none" stroke="#d0d7de" stroke-width="1.75"/>
+  <line x1="316" y1="258" x2="363" y2="258" stroke="#0969da" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="307" y="224" width="56" height="22" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1"/>
+  <text x="335" y="239" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#0969da">tick</text>
+
+  <!-- Column 2: Shared Outbox & Router (x=370..836, w=466, y=128..390, h=262) -->
+  <rect x="370" y="128" width="466" height="262" rx="12" fill="#f6f8fa" stroke="#0969da" stroke-width="1.5"/>
+
+  <text x="388" y="153" class="mono" font-size="16" font-weight="700" fill="#1f2328">notify.sqlite3</text>
+  <text x="388" y="171" class="mono" font-size="11" fill="#59636e">$XDG_STATE_HOME/hermes-notify</text>
+  <rect x="698" y="139" width="120" height="25" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <text x="758" y="156" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#0969da">systemd --user</text>
+
+  <!-- Lock Strip -->
+  <rect x="386" y="184" width="434" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="603" y="202" text-anchor="middle" class="mono" font-size="11.5" fill="#9a6700">flush.lock · tick.lock · serve.lock · 15s poll</text>
+
+  <!-- Inner Card A: Outbox & Dedupe -->
+  <rect x="386" y="224" width="211" height="150" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="400" y="247" class="sans" font-size="13.5" font-weight="700" fill="#1f2328">Outbox &amp; Dedupe</text>
+  <line x1="398" y1="258" x2="585" y2="258" stroke="#eaeef2" stroke-width="1"/>
+  <text x="400" y="280" class="mono" font-size="11.5" fill="#0969da">UNIQUE(dedupe_key)</text>
+  <text x="400" y="303" class="mono" font-size="11.5" fill="#59636e">pending -&gt; claimed</text>
+  <text x="400" y="326" class="mono" font-size="11.5" fill="#1a7f37">-&gt; sent | unknown</text>
+  <text x="400" y="349" class="sans" font-size="12" fill="#59636e">Cards &lt;= 1,900 chars</text>
+
+  <!-- Inner Card B: Kind Router -->
+  <rect x="609" y="224" width="211" height="150" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="623" y="247" class="sans" font-size="13.5" font-weight="700" fill="#1f2328">Kind Channel Router</text>
+  <line x1="621" y1="258" x2="808" y2="258" stroke="#eaeef2" stroke-width="1"/>
+  <text x="623" y="280" class="mono" font-size="11.5" fill="#8250df">routes[kind] -&gt; chan</text>
+  <text x="623" y="303" class="mono" font-size="11.5" fill="#59636e">default_target fallback</text>
+  <text x="623" y="326" class="mono" font-size="11.5" fill="#1a7f37">route check --json</text>
+  <text x="623" y="349" class="sans" font-size="12" fill="#59636e">Validates via hermes</text>
+
+  <!-- Connector 2 -> 3 (x=836..916) -->
+  <path d="M 836 258 L 876 258 L 876 196 L 909 196" fill="none" stroke="#1a7f37" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <path d="M 876 258 L 876 334 L 909 334" fill="none" stroke="#1a7f37" stroke-width="1.75" marker-end="url(#arrow-green)"/>
+  <rect x="843" y="218" width="66" height="22" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1"/>
+  <text x="876" y="233" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#1a7f37">flush</text>
+
+  <!-- Column 3: Delivery & Side Effects (x=916..1164, w=248) -->
+  <rect x="916" y="128" width="248" height="136" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.4"/>
+  <circle cx="934" cy="151" r="4.5" fill="#1a7f37"/>
+  <text x="948" y="156" class="sans" font-size="14.5" font-weight="700" fill="#1f2328">Discord Channels</text>
+  <text x="932" y="185" class="mono" font-size="12" fill="#116329">hermes send --to --file</text>
+  <text x="932" y="209" class="mono" font-size="11.5" fill="#59636e">#ci-pass · #ci-fail</text>
+  <text x="932" y="233" class="sans" font-size="12.5" fill="#59636e">PR &amp; Actions Run links</text>
+
+  <rect x="916" y="278" width="248" height="112" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.25"/>
+  <circle cx="934" cy="301" r="4.5" fill="#0969da"/>
+  <text x="948" y="306" class="mono" font-size="14" font-weight="700" fill="#1f2328">work-tracker</text>
+  <text x="932" y="335" class="sans" font-size="12.5" fill="#59636e">Best-effort PR #&lt;N&gt; notes</text>
+  <text x="932" y="359" class="mono" font-size="11.5" fill="#59636e">Non-fatal on tool error</text>
+
+  <!-- Bottom Safety Banner (y=414..466) -->
+  <rect x="36" y="414" width="1128" height="52" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.25"/>
+  <rect x="52" y="427" width="184" height="26" rx="6" fill="#fae17d" stroke="#9a6700" stroke-width="1"/>
+  <text x="144" y="444" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#7d4e00">FAIL-CLOSED OUTBOX</text>
+
+  <text x="254" y="444" class="sans" font-size="13" font-weight="600" fill="#1f2328">Uncertain send outcomes stay <tspan class="mono" fill="#9a6700">unknown</tspan> (never auto-retried)</text>
+  <rect x="742" y="427" width="406" height="26" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <text x="945" y="444" text-anchor="middle" class="mono" font-size="11.5" fill="#0969da">resolve --outcome sent|pending [--reroute]</text>
+</svg>
