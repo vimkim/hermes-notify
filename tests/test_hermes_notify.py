@@ -289,6 +289,63 @@ else:
         self.assertIn("`ACT-7`", calls[1]["body"])
         self.assertIn("https://reports.example.test/report.md", calls[1]["body"])
 
+    def test_03b_code_review_fail_and_pr_opened_badges_and_routing(self) -> None:
+        self.hermes_list_file.write_text(
+            "discord:\n"
+            "  discord:general  [1000000000000000001]\n"
+            "  discord:code-review-fail  [1000000000000000004]\n",
+            encoding="utf-8",
+        )
+        self.run_cli(
+            "init",
+            "--default-target", "discord:#general",
+            "--route", "code_review_fail=discord:#code-review-fail",
+        )
+        r_fail = self.run_cli(
+            "enqueue",
+            "--dedupe-key", "cr-fail-1",
+            "--kind", "code_review_fail",
+            "--title", "PR #8504 자체 코드 리뷰 3/3회 실패",
+            "--summary", "Blocking 결함 미해결",
+            "--pr", "8504",
+            "--head", SHA_A,
+            "--report-url", "https://github.com/vimkim/my-cubrid-docs/blob/main/cbrd-1/r.md",
+            "--flush",
+            "--json",
+        )
+        self.assertEqual(r_fail.returncode, 0, r_fail.stderr)
+        r_minor = self.run_cli(
+            "enqueue",
+            "--dedupe-key", "cr-minor-1",
+            "--kind", "review_passed_with_minors",
+            "--title", "PR #8504 사소 이슈 정리",
+            "--pr", "8504",
+            "--head", SHA_A,
+            "--flush",
+            "--json",
+        )
+        self.assertEqual(r_minor.returncode, 0, r_minor.stderr)
+        r_open = self.run_cli(
+            "enqueue",
+            "--dedupe-key", "pr-open-1",
+            "--kind", "pr_opened",
+            "--title", "PR #8504 자동 Open 완료",
+            "--pr", "8504",
+            "--head", SHA_A,
+            "--flush",
+            "--json",
+        )
+        self.assertEqual(r_open.returncode, 0, r_open.stderr)
+
+        calls = self.read_jsonl(self.hermes_log)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0]["target"], "discord:#code-review-fail")
+        self.assertIn("[코드 리뷰 3회 실패]", calls[0]["body"])
+        self.assertEqual(calls[1]["target"], "discord:#general")
+        self.assertIn("[코드 리뷰 통과 · 사소 이슈 정리]", calls[1]["body"])
+        self.assertEqual(calls[2]["target"], "discord:#general")
+        self.assertIn("[PR 자동 Open]", calls[2]["body"])
+
     def test_04_unknown_delivery_and_resolve_with_reroute(self) -> None:
         self.run_cli("init", "--default-target", "discord:#general")
         self.hermes_mode_file.write_text("fail", encoding="utf-8")
