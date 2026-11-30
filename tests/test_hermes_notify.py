@@ -305,7 +305,7 @@ else:
             "enqueue",
             "--dedupe-key", "cr-fail-1",
             "--kind", "code_review_fail",
-            "--title", "PR #8504 자체 코드 리뷰 3/3회 실패",
+            "--title", "PR #8504 자체 코드 리뷰 중단",
             "--summary", "Blocking 결함 미해결",
             "--pr", "8504",
             "--head", SHA_A,
@@ -336,15 +336,29 @@ else:
             "--json",
         )
         self.assertEqual(r_open.returncode, 0, r_open.stderr)
+        r_tc_warn = self.run_cli(
+            "enqueue",
+            "--dedupe-key", "tc-warn-1",
+            "--kind", "tc_review_warning",
+            "--title", "PR #8504 TC PR 리뷰어 사전 확인 필요",
+            "--summary", "TC PR에 리뷰어를 지정하세요.",
+            "--pr", "8504",
+            "--head", SHA_A,
+            "--flush",
+            "--json",
+        )
+        self.assertEqual(r_tc_warn.returncode, 0, r_tc_warn.stderr)
 
         calls = self.read_jsonl(self.hermes_log)
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 4)
         self.assertEqual(calls[0]["target"], "discord:#code-review-fail")
-        self.assertIn("[코드 리뷰 3회 실패]", calls[0]["body"])
+        self.assertIn("[코드 리뷰 중단]", calls[0]["body"])
         self.assertEqual(calls[1]["target"], "discord:#general")
         self.assertIn("[코드 리뷰 통과 · 사소 이슈 정리]", calls[1]["body"])
         self.assertEqual(calls[2]["target"], "discord:#general")
         self.assertIn("[PR 자동 Open]", calls[2]["body"])
+        self.assertEqual(calls[3]["target"], "discord:#general")
+        self.assertIn("[TC 리뷰 사전 안내]", calls[3]["body"])
 
     def test_04_unknown_delivery_and_resolve_with_reroute(self) -> None:
         self.run_cli("init", "--default-target", "discord:#general")

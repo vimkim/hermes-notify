@@ -14,7 +14,7 @@ KIND_BADGES = {
     "review_failed": "[코드 리뷰 실패]",
     "review_passed": "[코드 리뷰 통과]",
     "review_passed_with_minors": "[코드 리뷰 통과 · 사소 이슈 정리]",
-    "code_review_fail": "[코드 리뷰 3회 실패]",
+    "code_review_fail": "[코드 리뷰 중단]",
     "greptile_requested": "[Greptile 리뷰 요청]",
     "pr_opened": "[PR 자동 Open]",
     "ask_open_pr": "[PR Open 확인]",
@@ -26,6 +26,7 @@ KIND_BADGES = {
     "ask_publish_jira": "[JIRA 발행 확인]",
     "action_result": "[액션 결과]",
     "tc_wait_timeout": "[TC 브랜치 대기 초과]",
+    "tc_review_warning": "[TC 리뷰 사전 안내]",
     "tc_review_blocked": "[TC 리뷰 확인 필요]",
     "generic": "[알림]",
 }
