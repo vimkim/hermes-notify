@@ -23,6 +23,12 @@ from .db import (
 )
 from .render import render_card
 
+# Generous limits: the host is shared, and build bursts from other users have
+# pushed load past 4x the core count, stalling `hermes` startup beyond 15-30s.
+# workflow-watchdog wraps `route check` with a longer outer timeout; keep it above HERMES_LIST_TIMEOUT_S.
+HERMES_SEND_TIMEOUT_S = 60
+HERMES_LIST_TIMEOUT_S = 60
+
 DISCORD_LIST_RE = re.compile(r"^\s*discord:(.+?)\s+\[([^\]]+)\]\s*$")
 
 
@@ -153,12 +159,12 @@ def _send_via_hermes(hermes_bin: str, target: str, text: str, msg_dir: Path) -> 
                 [hermes_bin, "send", "--to", target, "--file", tmp_path, "--json"],
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=HERMES_SEND_TIMEOUT_S,
             )
         except OSError as exc:
             return False, f"hermes executable error: {type(exc).__name__}"
         except subprocess.TimeoutExpired:
-            return False, "hermes send timed out"
+            return False, f"hermes send timed out after {HERMES_SEND_TIMEOUT_S}s"
 
         if proc.returncode != 0:
             return False, f"hermes send exited {proc.returncode}"
@@ -330,12 +336,12 @@ def list_discord_targets(cfg: dict) -> list[dict]:
             [hermes_bin, "send", "--list", "discord"],
             capture_output=True,
             text=True,
-            timeout=15,
+            timeout=HERMES_LIST_TIMEOUT_S,
         )
     except OSError as exc:
         raise RuntimeError(f"hermes executable error: {type(exc).__name__}") from exc
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("hermes send --list discord timed out") from exc
+        raise RuntimeError(f"hermes send --list discord timed out after {HERMES_LIST_TIMEOUT_S}s") from exc
 
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
