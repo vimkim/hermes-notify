@@ -15,6 +15,8 @@ KIND_BADGES = {
     "review_passed": "[코드 리뷰 통과]",
     "review_passed_with_minors": "[코드 리뷰 통과 · 사소 이슈 정리]",
     "code_review_fail": "[코드 리뷰 중단]",
+    "review_needs_decision": "[설계·스펙 결정 필요]",
+    "review_pingpong_warning": "[코드 리뷰 반복 경고]",
     "greptile_requested": "[Greptile 리뷰 요청]",
     "pr_opened": "[PR 자동 Open]",
     "ask_open_pr": "[PR Open 확인]",
