@@ -15,6 +15,7 @@ PKG_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PKG_ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
 
+from hermes_notify.render import render_card  # noqa: E402
 from hermes_notify.service import ensure_owned, render_unit, resolve_runtime  # noqa: E402
 
 SHA_A = "a" * 40
@@ -587,6 +588,10 @@ else:
         finally:
             p1.terminate()
             p1.wait(timeout=5)
+
+    def test_09_tc_base_mismatch_badge_rendered(self) -> None:
+        card = render_card(kind="tc_base_mismatch", title="PR #8845 불일치")
+        self.assertIn("**[TC 베이스 불일치] PR #8845 불일치**", card)
 
 
 if __name__ == "__main__":

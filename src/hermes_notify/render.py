@@ -28,6 +28,7 @@ KIND_BADGES = {
     "ask_publish_jira": "[JIRA 발행 확인]",
     "action_result": "[액션 결과]",
     "tc_wait_timeout": "[TC 브랜치 대기 초과]",
+    "tc_base_mismatch": "[TC 베이스 불일치]",
     "tc_review_warning": "[TC 리뷰 사전 안내]",
     "tc_review_blocked": "[TC 리뷰 확인 필요]",
     "generic": "[알림]",
