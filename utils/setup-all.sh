@@ -13,15 +13,19 @@ path="$(dirname "$uv_bin"):$(dirname "$just_bin"):$HOME/.local/bin:/usr/local/bi
 PYTHONPATH="$repo/src" python3 -m hermes_notify.service setup
 
 mkdir -p "$unit_dir"
-tmp="$(mktemp "$unit_dir/.hermes-notify-web.XXXXXX")"
-trap 'rm -f "${tmp:?}"' EXIT
+tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/hermes-notify-web-unit.XXXXXX")"
+trap 'rm -rf "${tmpdir:?}"' EXIT
+staged="$tmpdir/hermes-notify-web.service"
 sed -e "s|@REPO@|$repo|g" -e "s|@JUST@|$just_bin|g" -e "s|@PATH@|$path|g" -e "s|@PORT@|$port|g" \
-    "$repo/assets/systemd/hermes-notify-web.service.in" > "$tmp"
-systemd-analyze --user verify "$tmp"
+    "$repo/assets/systemd/hermes-notify-web.service.in" > "$staged"
+systemd-analyze --user verify "$staged"
 
-if [[ -f "$web_unit" ]] && cmp -s "$tmp" "$web_unit"; then
+if [[ -f "$web_unit" ]] && cmp -s "$staged" "$web_unit"; then
     echo "setup: $web_unit is up to date"
 else
+    tmp="$(mktemp "$unit_dir/.hermes-notify-web.XXXXXX")"
+    cp "$staged" "$tmp"
+    chmod 600 "$tmp"
     mv "$tmp" "$web_unit"
     echo "setup: wrote $web_unit"
 fi
