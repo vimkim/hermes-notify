@@ -220,6 +220,7 @@ def init_state(
     ci_watch_bin: str | None = None,
     work_tracker_bin: str | None = None,
     repo: str | None = None,
+    delivery_enabled: bool | None = None,
     enable_ci_watch: bool | None = None,
     enable_work_tracker: bool | None = None,
     ci_watch_cursor: int | None = None,
@@ -241,6 +242,7 @@ def init_state(
             "hermes_bin": "hermes",
             "ci_watch_bin": "cubrid-ci-watch",
             "work_tracker_bin": "work-tracker",
+            "delivery_enabled": True,
             "enable_ci_watch": True,
             "enable_work_tracker": True,
         }
@@ -254,6 +256,7 @@ def init_state(
     cfg.setdefault("hermes_bin", "hermes")
     cfg.setdefault("ci_watch_bin", "cubrid-ci-watch")
     cfg.setdefault("work_tracker_bin", "work-tracker")
+    cfg.setdefault("delivery_enabled", True)
     cfg.setdefault("enable_ci_watch", True)
     cfg.setdefault("enable_work_tracker", True)
 
@@ -273,6 +276,8 @@ def init_state(
         cfg["ci_watch_bin"] = ci_watch_bin.strip() or "cubrid-ci-watch"
     if work_tracker_bin is not None:
         cfg["work_tracker_bin"] = work_tracker_bin.strip() or "work-tracker"
+    if delivery_enabled is not None:
+        cfg["delivery_enabled"] = bool(delivery_enabled)
     if enable_ci_watch is not None:
         cfg["enable_ci_watch"] = bool(enable_ci_watch)
     if enable_work_tracker is not None:
@@ -341,3 +346,28 @@ def unset_route(state_dir: Path, kind: str) -> tuple[dict, bool]:
     cfg["routes"] = routes
     save_config(state_dir, cfg)
     return cfg, removed
+
+
+def update_settings(
+    state_dir: Path,
+    *,
+    default_target: str | None = None,
+    delivery_enabled: bool | None = None,
+    enable_ci_watch: bool | None = None,
+    enable_work_tracker: bool | None = None,
+) -> dict:
+    """Update runtime settings in config.json without modifying routes."""
+    cfg = load_config(state_dir)
+    if default_target is not None:
+        cleaned = default_target.strip()
+        if not cleaned:
+            raise ValueError("default_target must not be empty")
+        cfg["default_target"] = cleaned
+    if delivery_enabled is not None:
+        cfg["delivery_enabled"] = bool(delivery_enabled)
+    if enable_ci_watch is not None:
+        cfg["enable_ci_watch"] = bool(enable_ci_watch)
+    if enable_work_tracker is not None:
+        cfg["enable_work_tracker"] = bool(enable_work_tracker)
+    save_config(state_dir, cfg)
+    return cfg

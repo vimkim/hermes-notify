@@ -593,6 +593,53 @@ else:
         card = render_card(kind="tc_base_mismatch", title="PR #8845 불일치")
         self.assertIn("**[TC 베이스 불일치] PR #8845 불일치**", card)
 
+    def test_10_delivery_disabled_pause_force_and_dismiss(self) -> None:
+        self.run_cli("init", "--default-target", "discord:#general", "--disable-delivery")
+        r_enq = self.run_cli(
+            "enqueue",
+            "--dedupe-key",
+            "paused:1",
+            "--kind",
+            "generic",
+            "--title",
+            "Paused alert",
+            "--flush",
+            "--json",
+        )
+        self.assertEqual(r_enq.returncode, 0, r_enq.stderr)
+        payload = json.loads(r_enq.stdout)
+        self.assertTrue(payload["flush"]["paused"])
+        self.assertEqual(payload["flush"]["sent_count"], 0)
+        self.assertEqual(self.read_jsonl(self.hermes_log), [])
+
+        r_st = self.run_cli("status", "--json")
+        st = json.loads(r_st.stdout)
+        self.assertFalse(st["delivery_enabled"])
+        self.assertEqual(st["notification_counts"]["pending"], 1)
+
+        # Force flush delivers despite delivery_enabled=false
+        r_force = self.run_cli("flush", "--force", "--json")
+        self.assertEqual(r_force.returncode, 0, r_force.stderr)
+        self.assertEqual(json.loads(r_force.stdout)["sent_count"], 1)
+
+        # Enqueue another paused item and dismiss it
+        self.run_cli(
+            "enqueue",
+            "--dedupe-key",
+            "paused:2",
+            "--kind",
+            "generic",
+            "--title",
+            "Dismiss me",
+        )
+        r_dis = self.run_cli("dismiss", "--dedupe-key", "paused:2", "--reason", "not needed", "--json")
+        self.assertEqual(r_dis.returncode, 0, r_dis.stderr)
+        self.assertEqual(json.loads(r_dis.stdout)["notification"]["state"], "dismissed")
+
+        # Re-enable delivery
+        self.run_cli("init", "--enable-delivery")
+        self.assertTrue(json.loads(self.run_cli("status", "--json").stdout)["delivery_enabled"])
+
 
 if __name__ == "__main__":
     unittest.main()

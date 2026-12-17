@@ -75,6 +75,8 @@ Pass `--state-dir PATH` before any subcommand to override `$XDG_STATE_HOME/herme
 ```sh
 hermes-notify init --default-target discord:#general --route ci_passed=discord:#ci-pass --json
 hermes-notify init --disable-ci-watch --disable-work-tracker --json   # outbox-only mode
+hermes-notify init --disable-delivery --json                         # pause Discord flush while keeping pending rows
+hermes-notify init --enable-delivery --json                          # resume Discord flush
 hermes-notify status --json
 ```
 
@@ -97,10 +99,13 @@ hermes-notify enqueue --dedupe-key "review:1001" --kind ask_merge_pr \
 # Flush pending outbox entries (override destination temporarily with --target)
 hermes-notify flush --json
 hermes-notify flush --target discord:#sandbox --json
+hermes-notify flush --force --json   # send even when delivery_enabled is false
 
-# Manually resolve an uncertain delivery (after checking Discord)
+# Manually resolve or dismiss an outbox row
 hermes-notify resolve --dedupe-key "ci-failed:1001" --outcome sent --reason "verified in channel"
 hermes-notify resolve --dedupe-key "ci-failed:1001" --outcome pending --reroute --reason "retry after route fix"
+hermes-notify dismiss --dedupe-key "ci-failed:1001" --reason "superseded"
+hermes-notify dismiss --all-pending --reason "clear paused queue"
 ```
 
 ### Poll & Serve
@@ -110,22 +115,32 @@ hermes-notify tick --json         # poll cubrid-ci-watch events once and flush o
 hermes-notify serve --interval 15 # run continuous tick loop in the foreground
 ```
 
-## Background Notifier Service (Linux / systemd)
+## Background Notifier & Web Dashboard (Linux / systemd)
 
-Run the poll/flush loop as a `systemd --user` service (`~/.config/systemd/user/hermes-notify.service`). Enable user linger (`loginctl enable-linger $USER`) if using `autostart enable`.
+Run the poll/flush loop as `hermes-notify.service` and the status/control dashboard (`http://192.168.4.2:8777/`) as `hermes-notify-web.service`. Enable user linger (`loginctl enable-linger $USER`) if using boot autostart.
+
+Read endpoints (`/` and `GET /api/*`) require no login. Write endpoints (`POST /api/*`) require the `0600` token stored at `~/.config/hermes-notify/web-token` (override with `HERMES_NOTIFY_WEB_TOKEN_FILE`). The dashboard also exposes `/architecture` and Scalar OpenAPI docs at `/api-docs` (`/openapi.json`).
 
 ```sh
-just sync               # install or refresh hermes-notify via uv
-just setup              # write and verify systemd user unit (15s interval)
-just doctor             # verify CLIs, initialized config, Discord routes, and unit
+just sync               # install .venv and CLIs from uv.lock and restart active services only
+just setup              # write and verify notifier + web systemd user units and init web-token
+just doctor             # verify CLIs, config, Discord routes, web-token, docs, and units
+just init-token         # create or verify ~/.config/hermes-notify/web-token without printing it
 just up                 # start hermes-notify.service
-just status             # inspect service state and outbox counts
-just logs               # follow journalctl logs
 just down               # stop hermes-notify.service
 just restart            # restart hermes-notify.service
-just serve              # run loop in the foreground
-just autostart enable   # enable boot autostart
+just web-up             # start and enable hermes-notify-web.service on 192.168.4.2:8777
+just web-down           # stop and disable hermes-notify-web.service
+just web-restart        # restart hermes-notify-web.service
+just web-logs           # follow hermes-notify-web.service journal logs
+just serve              # run web dashboard in the foreground on 0.0.0.0:8777
+just serve-dev2         # run web dashboard in the foreground on 192.168.4.2:8777
+just serve-notifier     # run the notifier tick loop in the foreground
+just status             # inspect notifier, outbox, and web service status
+just logs               # follow hermes-notify.service journal logs
+just autostart enable   # enable boot autostart for hermes-notify.service
 just autostart disable  # disable boot autostart without stopping now
+just docs               # rebuild docs/architecture.html from docs/architecture.archify.md
 ```
 
 ## State, Idempotency & Unknown Handling
@@ -147,6 +162,7 @@ just autostart disable  # disable boot autostart without stopping now
 | `HERMES_NOTIFY_WORK_TRACKER` | Override path or binary name for `work-tracker`. |
 | `HERMES_NOTIFY_TARGET` | Fallback Discord target when neither `routes[kind]` nor `default_target` is set. |
 | `HERMES_NOTIFY_SERVICE_NAME` | Override systemd user unit filename (default: `hermes-notify.service`). |
+| `HERMES_NOTIFY_WEB_TOKEN_FILE` | Override path to the `0600` dashboard write-auth token file. |
 
 ## Testing
 

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hermes-notify · API Docs</title>
+<meta name="description" content="hermes-notify Dashboard API OpenAPI 3.1 문서">
+<link rel="icon" href="data:,">
+<script>
+  try {
+    if (localStorage.getItem("hermes-notify-web-theme") === "dark") {
+      document.documentElement.dataset.theme = "dark";
+    }
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #fbfbf9;
+    --ink: #1b1e22;
+    --muted: #646b73;
+    --line: #e2e4df;
+    --accent: #0f766e;
+    --warn-bg: #fff8f3;
+  }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #15171a;
+    --ink: #e6e6e3;
+    --muted: #9aa1a8;
+    --line: #2a2d31;
+    --accent: #2dd4bf;
+    --warn-bg: #261b16;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+  }
+  .docs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .docs-brand {
+    font-weight: 650;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .docs-brand span {
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 6px;
+    font-size: 13px;
+  }
+  .docs-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+  }
+  .docs-links a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .docs-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .docs-fallback {
+    max-width: 640px;
+    margin: 40px auto;
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-left: 3px solid #b45309;
+    background: var(--warn-bg);
+  }
+  .docs-fallback a {
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+<nav class="docs-nav" aria-label="문서 이동">
+  <div class="docs-brand">hermes-notify <span>API Docs (OpenAPI 3.1)</span></div>
+  <div class="docs-links">
+    <a href="/">대시보드 (/)</a>
+    <a href="/architecture">Architecture</a>
+    <a href="/openapi.json">OpenAPI JSON</a>
+  </div>
+</nav>
+<div id="scalar-app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0/dist/browser/standalone.js"></script>
+<script>
+  (function () {
+    "use strict";
+    var isDark = false;
+    try {
+      isDark = localStorage.getItem("hermes-notify-web-theme") === "dark";
+    } catch (e) {}
+
+    var mount = document.getElementById("scalar-app");
+
+    function showFallback() {
+      var box = document.createElement("div");
+      box.className = "docs-fallback";
+      var p1 = document.createElement("p");
+      p1.textContent = "Scalar API Reference 스크립트를 CDN에서 불러오지 못했습니다.";
+      var p2 = document.createElement("p");
+      var link = document.createElement("a");
+      link.href = "/openapi.json";
+      link.textContent = "원본 OpenAPI 3.1 JSON (/openapi.json) 보기";
+      p2.appendChild(link);
+      box.appendChild(p1);
+      box.appendChild(p2);
+      mount.appendChild(box);
+    }
+
+    if (!window.Scalar || typeof window.Scalar.createApiReference !== "function") {
+      showFallback();
+      return;
+    }
+
+    window.Scalar.createApiReference("#scalar-app", {
+      url: "/openapi.json",
+      darkMode: isDark,
+      forceDarkModeState: isDark ? "dark" : "light",
+      hideDarkModeToggle: false,
+      defaultHttpClient: { targetKey: "shell", clientKey: "curl" }
+    });
+  })();
+</script>
+</body>
+</html>

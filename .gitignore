@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .archify/
 .omc/
+docs/*.finalize*.json
+docs/*.delivery.json

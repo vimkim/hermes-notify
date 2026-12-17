@@ -180,7 +180,13 @@ def _send_via_hermes(hermes_bin: str, target: str, text: str, msg_dir: Path) -> 
             os.unlink(tmp_path)
 
 
-def flush_outbox(state_dir: Path, cfg: dict, *, target_override: str | None = None) -> dict:
+def flush_outbox(
+    state_dir: Path,
+    cfg: dict,
+    *,
+    target_override: str | None = None,
+    force: bool = False,
+) -> dict:
     """Deliver pending outbox rows via `hermes send`, marking uncertain outcomes as unknown."""
     hermes_bin = resolve_hermes_bin(cfg)
     msg_dir = state_dir / "messages"
@@ -188,6 +194,15 @@ def flush_outbox(state_dir: Path, cfg: dict, *, target_override: str | None = No
     unknown: list[dict] = []
 
     with exclusive_lock(state_dir, "flush", blocking=True):
+        if not force and not bool(cfg.get("delivery_enabled", True)):
+            return {
+                "paused": True,
+                "sent_count": 0,
+                "unknown_count": 0,
+                "sent": [],
+                "unknown": [],
+            }
+
         conn = connect_db(state_dir)
         try:
             ensure_schema(conn)
@@ -257,6 +272,7 @@ def flush_outbox(state_dir: Path, cfg: dict, *, target_override: str | None = No
             conn.close()
 
     return {
+        "paused": False,
         "sent_count": len(sent),
         "unknown_count": len(unknown),
         "sent": sent,
@@ -324,6 +340,73 @@ def resolve_notification(
                     (clean_key,),
                 ).fetchone()
             return dict(row)
+        finally:
+            conn.close()
+
+
+def dismiss_notification(state_dir: Path, *, dedupe_key: str, reason: str) -> dict:
+    """Mark a pending or unknown notification as dismissed so it will not be sent."""
+    clean_key = (dedupe_key or "").strip()
+    if not clean_key:
+        raise ValueError("dedupe_key is required")
+    clean_reason = (reason or "").strip()
+    if not clean_reason:
+        raise ValueError("reason is required")
+
+    with exclusive_lock(state_dir, "flush", blocking=True):
+        conn = connect_db(state_dir)
+        try:
+            ensure_schema(conn)
+            existing = conn.execute(
+                "SELECT * FROM notifications WHERE dedupe_key=? AND state IN ('pending', 'unknown')",
+                (clean_key,),
+            ).fetchone()
+            if existing is None:
+                raise ValueError(f"pending/unknown notification not found for dedupe_key={dedupe_key!r}")
+            now = utc_now()
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE notifications
+                       SET state='dismissed',
+                           reason=?,
+                           updated_at=?
+                     WHERE dedupe_key=? AND state IN ('pending', 'unknown')
+                    """,
+                    (f"operator dismissed: {clean_reason}", now, clean_key),
+                )
+                row = conn.execute(
+                    "SELECT * FROM notifications WHERE dedupe_key=?",
+                    (clean_key,),
+                ).fetchone()
+            return dict(row)
+        finally:
+            conn.close()
+
+
+def dismiss_all_pending(state_dir: Path, *, reason: str) -> int:
+    """Mark all pending notifications as dismissed and return the number of updated rows."""
+    clean_reason = (reason or "").strip()
+    if not clean_reason:
+        raise ValueError("reason is required")
+
+    with exclusive_lock(state_dir, "flush", blocking=True):
+        conn = connect_db(state_dir)
+        try:
+            ensure_schema(conn)
+            now = utc_now()
+            with conn:
+                cur = conn.execute(
+                    """
+                    UPDATE notifications
+                       SET state='dismissed',
+                           reason=?,
+                           updated_at=?
+                     WHERE state='pending'
+                    """,
+                    (f"operator dismissed: {clean_reason}", now),
+                )
+            return int(cur.rowcount)
         finally:
             conn.close()
 

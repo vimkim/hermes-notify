@@ -1,0 +1,19 @@
+[Unit]
+Description=Hermes Notify Status & Control Website on port @PORT@
+Documentation=file://@REPO@/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+WorkingDirectory=@REPO@
+Environment=PATH=@PATH@
+ExecStart=@JUST@ serve-dev2
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=10s
+# just exits 143 after systemd stops it with SIGTERM. Port-in-use and other errors still exit 1.
+SuccessExitStatus=143
+
+[Install]
+WantedBy=default.target

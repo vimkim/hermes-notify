@@ -20,7 +20,14 @@ from .db import (
     set_route,
     unset_route,
 )
-from .outbox import check_routes, enqueue_notification, flush_outbox, resolve_notification
+from .outbox import (
+    check_routes,
+    dismiss_all_pending,
+    dismiss_notification,
+    enqueue_notification,
+    flush_outbox,
+    resolve_notification,
+)
 
 
 def _emit_output(data: Any, *, as_json: bool) -> None:
@@ -89,6 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--work-tracker-bin", help="Path or name of work-tracker CLI")
     p_init.add_argument("--repo", help="GitHub repository (default: CUBRID/cubrid)")
     p_init.add_argument("--ci-watch-cursor", type=int, default=None, help="Seed cubrid-ci-watch event cursor")
+    deliv_group = p_init.add_mutually_exclusive_group()
+    deliv_group.add_argument("--enable-delivery", dest="delivery_enabled", action="store_true", default=None)
+    deliv_group.add_argument("--disable-delivery", dest="delivery_enabled", action="store_false", default=None)
     ci_group = p_init.add_mutually_exclusive_group()
     ci_group.add_argument("--enable-ci-watch", dest="enable_ci_watch", action="store_true", default=None)
     ci_group.add_argument("--disable-ci-watch", dest="enable_ci_watch", action="store_false", default=None)
@@ -140,6 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
     # flush
     p_flush = sub.add_parser("flush", help="Send pending outbox notifications through hermes send")
     p_flush.add_argument("--target", default=None, help="Override delivery target")
+    p_flush.add_argument("--force", action="store_true", help="Flush even when delivery_enabled is false")
     p_flush.add_argument("--json", action="store_true")
 
     # resolve
@@ -149,6 +160,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_res.add_argument("--reason", required=True)
     p_res.add_argument("--reroute", action="store_true", help="Re-evaluate route target when resetting to pending")
     p_res.add_argument("--json", action="store_true")
+
+    # dismiss
+    p_dis = sub.add_parser("dismiss", help="Dismiss pending or unknown notifications without sending")
+    dis_target = p_dis.add_mutually_exclusive_group(required=True)
+    dis_target.add_argument("--dedupe-key", default=None)
+    dis_target.add_argument("--all-pending", action="store_true")
+    p_dis.add_argument("--reason", required=True)
+    p_dis.add_argument("--json", action="store_true")
 
     # tick
     p_tick = sub.add_parser("tick", help="Poll cubrid-ci-watch events once, enqueue CI alerts, and flush outbox")
@@ -247,6 +266,7 @@ def _handle_status(state_dir: Path, as_json: bool) -> int:
         "repo": cfg.get("repo"),
         "default_target": cfg.get("default_target"),
         "routes": cfg.get("routes", {}),
+        "delivery_enabled": bool(cfg.get("delivery_enabled", True)),
         "enable_ci_watch": bool(cfg.get("enable_ci_watch", True)),
         "enable_work_tracker": bool(cfg.get("enable_work_tracker", True)),
         "ci_watch_cursor": int(cursor_raw) if cursor_raw is not None else None,
@@ -276,6 +296,7 @@ def main(argv: list[str] | None = None) -> int:
                 ci_watch_bin=args.ci_watch_bin,
                 work_tracker_bin=args.work_tracker_bin,
                 repo=args.repo,
+                delivery_enabled=args.delivery_enabled,
                 enable_ci_watch=args.enable_ci_watch,
                 enable_work_tracker=args.enable_work_tracker,
                 ci_watch_cursor=args.ci_watch_cursor,
@@ -316,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.cmd == "flush":
             cfg = load_config(state_dir)
-            res = flush_outbox(state_dir, cfg, target_override=args.target)
+            res = flush_outbox(state_dir, cfg, target_override=args.target, force=args.force)
             _emit_output(res, as_json=args.json)
             return 0
 
@@ -331,6 +352,16 @@ def main(argv: list[str] | None = None) -> int:
                 reroute=args.reroute,
             )
             _emit_output(res, as_json=args.json)
+            return 0
+
+        if args.cmd == "dismiss":
+            load_config(state_dir)
+            if args.all_pending:
+                count = dismiss_all_pending(state_dir, reason=args.reason)
+                _emit_output({"ok": True, "dismissed_count": count}, as_json=args.json)
+            else:
+                notif = dismiss_notification(state_dir, dedupe_key=args.dedupe_key, reason=args.reason)
+                _emit_output({"ok": True, "notification": notif}, as_json=args.json)
             return 0
 
         if args.cmd == "tick":
