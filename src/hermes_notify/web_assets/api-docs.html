@@ -21,16 +21,18 @@
     --muted: #646b73;
     --line: #e2e4df;
     --accent: #0f766e;
+    --warn: #b45309;
     --warn-bg: #fff8f3;
   }
   :root[data-theme=dark] {
     color-scheme: dark;
-    --bg: #15171a;
-    --ink: #e6e6e3;
-    --muted: #9aa1a8;
-    --line: #2a2d31;
-    --accent: #2dd4bf;
-    --warn-bg: #261b16;
+    --bg: #282c34;
+    --ink: #abb2bf;
+    --muted: #8e95a3;
+    --line: #3e4451;
+    --accent: #56b6c2;
+    --warn: #e5c07b;
+    --warn-bg: #383225;
   }
   * { box-sizing: border-box; }
   body {
@@ -79,7 +81,7 @@
     margin: 40px auto;
     padding: 16px 20px;
     border: 1px solid var(--line);
-    border-left: 3px solid #b45309;
+    border-left: 3px solid var(--warn);
     background: var(--warn-bg);
   }
   .docs-fallback a {

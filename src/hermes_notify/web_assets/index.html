@@ -36,21 +36,21 @@
   }
   :root[data-theme=dark] {
     color-scheme: dark;
-    --bg: #15171a;
-    --surface: #1b1e22;
-    --tint: #202429;
-    --ink: #e6e6e3;
-    --body: #cbd5e1;
-    --muted: #9aa1a8;
-    --line: #2a2d31;
-    --ink-line: #64748b;
-    --accent: #2dd4bf;
-    --accent-soft: #132825;
-    --ok: #4fbf72;
-    --warn: #f59e0b;
-    --danger: #f87171;
-    --idle: #6b7280;
-    --hover: #1d2126;
+    --bg: #282c34;
+    --surface: #21252b;
+    --tint: #21252b;
+    --ink: #d7dae0;
+    --body: #abb2bf;
+    --muted: #8e95a3;
+    --line: #3e4451;
+    --ink-line: #5c6370;
+    --accent: #56b6c2;
+    --accent-soft: #23373d;
+    --ok: #98c379;
+    --warn: #e5c07b;
+    --danger: #e06c75;
+    --idle: #5c6370;
+    --hover: #2c313a;
   }
   * { box-sizing: border-box; }
   html, body { max-width: 100%; overflow-x: hidden; }
@@ -126,8 +126,9 @@
     background: var(--accent);
     color: #ffffff;
   }
-  :root[data-theme=dark] .btn-accent { color: #0b1615; }
+  :root[data-theme=dark] .btn-accent { color: #21252b; }
   .btn-accent:hover:not(:disabled) { opacity: 0.9; background: var(--accent); }
+  :root[data-theme=dark] .btn-accent:hover:not(:disabled) { background: #6bc3ce; border-color: #6bc3ce; opacity: 1; }
   .btn-warn { border-color: var(--warn); color: var(--warn); }
   .btn-danger { border-color: var(--danger); color: var(--danger); }
   .btn-sm { padding: 4px 8px; font-size: 12px; }
