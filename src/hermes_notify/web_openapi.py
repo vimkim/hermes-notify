@@ -137,6 +137,7 @@ def build_openapi_spec(*, server_url: str = "/") -> dict[str, Any]:
                                     "type": "object",
                                     "properties": {
                                         "delivery_enabled": {"type": "boolean"},
+                                        "drop_when_paused": {"type": "boolean"},
                                         "enable_ci_watch": {"type": "boolean"},
                                         "enable_work_tracker": {"type": "boolean"},
                                         "default_target": {"type": "string"},

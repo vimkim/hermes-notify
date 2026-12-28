@@ -369,7 +369,7 @@ def create_server(
                     if default_target is not None and not isinstance(default_target, str):
                         raise ValueError("default_target must be a string")
                     kwargs: dict[str, Any] = {"default_target": default_target}
-                    for flag in ("delivery_enabled", "enable_ci_watch", "enable_work_tracker"):
+                    for flag in ("delivery_enabled", "drop_when_paused", "enable_ci_watch", "enable_work_tracker"):
                         if flag in body:
                             if not isinstance(body[flag], bool):
                                 raise ValueError(f"{flag} must be a boolean")

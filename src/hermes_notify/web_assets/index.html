@@ -546,6 +546,7 @@
       <div class="subpanel">
         <div class="form-grid">
           <label><input id="cfg-delivery" type="checkbox"> Discord 발송 허용 (delivery_enabled)</label>
+          <label><input id="cfg-drop-paused" type="checkbox"> 발송 중지 중 새 알림 버리기 (drop_when_paused)</label>
           <label><input id="cfg-ci-watch" type="checkbox"> CI Watch 폴링 (enable_ci_watch)</label>
           <label><input id="cfg-work-tracker" type="checkbox"> Work Tracker 기록 (enable_work_tracker)</label>
         </div>
@@ -1088,6 +1089,7 @@
   function renderSettings(snap) {
     var cfg = snap.config || {};
     byId("cfg-delivery").checked = Boolean(cfg.delivery_enabled);
+    byId("cfg-drop-paused").checked = Boolean(cfg.drop_when_paused);
     byId("cfg-ci-watch").checked = Boolean(cfg.enable_ci_watch);
     byId("cfg-work-tracker").checked = Boolean(cfg.enable_work_tracker);
     byId("cfg-default-target").value = cfg.default_target || "";
@@ -1363,7 +1365,11 @@
           flush: byId("test-flush").checked
         });
         var f = res.flush || {};
-        showToast(f.paused ? "테스트 알림을 pending으로 등록했습니다 (발송 일시 중지됨)." : "테스트 알림을 처리했습니다.");
+        if (res.enqueued && res.enqueued.dropped) {
+          showToast("발송 중지 중 버리기 설정으로 테스트 알림을 적재하지 않았습니다.");
+        } else {
+          showToast(f.paused ? "테스트 알림을 pending으로 등록했습니다 (발송 일시 중지됨)." : "테스트 알림을 처리했습니다.");
+        }
       });
     });
 
@@ -1393,6 +1399,7 @@
       runAction(async function () {
         await postJson("/api/settings", {
           delivery_enabled: byId("cfg-delivery").checked,
+          drop_when_paused: byId("cfg-drop-paused").checked,
           enable_ci_watch: byId("cfg-ci-watch").checked,
           enable_work_tracker: byId("cfg-work-tracker").checked,
           default_target: byId("cfg-default-target").value

@@ -349,6 +349,37 @@ class HermesNotifyWebTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(raw)["dismissed_count"], 2)
 
+        # Enable drop_when_paused while delivery is disabled and verify no new pending rows accumulate
+        status, _, raw = self.request(
+            "POST",
+            "/api/settings",
+            body={"delivery_enabled": False, "drop_when_paused": True},
+            headers=bearer,
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(raw)["config"]["drop_when_paused"])
+
+        status, _, raw = self.request("GET", "/api/status")
+        self.assertEqual(status, 200)
+        snap_drop = json.loads(raw)
+        self.assertTrue(snap_drop["config"]["drop_when_paused"])
+        self.assertIn("pending으로 쌓지 않고 버립니다", " ".join(snap_drop["issues"]))
+        pending_before = snap_drop["counts"]["pending"]
+
+        status, _, raw = self.request(
+            "POST",
+            "/api/outbox/test",
+            body={"kind": "generic", "title": "Drop test", "flush": True},
+            headers=bearer,
+        )
+        self.assertEqual(status, 200)
+        test_res = json.loads(raw)
+        self.assertTrue(test_res["enqueued"]["dropped"])
+        self.assertFalse(test_res["enqueued"]["created"])
+
+        _, _, raw = self.request("GET", "/api/status")
+        self.assertEqual(json.loads(raw)["counts"]["pending"], pending_before)
+
         # Service controls: allowed & self-stop refusal
         status, _, _ = self.request(
             "POST",

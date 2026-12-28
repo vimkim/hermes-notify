@@ -640,6 +640,54 @@ else:
         self.run_cli("init", "--enable-delivery")
         self.assertTrue(json.loads(self.run_cli("status", "--json").stdout)["delivery_enabled"])
 
+    def test_11_drop_when_paused_discards_new_enqueues(self) -> None:
+        self.run_cli(
+            "init",
+            "--default-target",
+            "discord:#general",
+            "--disable-delivery",
+            "--drop-when-paused",
+        )
+        r_enq = self.run_cli(
+            "enqueue",
+            "--dedupe-key",
+            "drop:1",
+            "--kind",
+            "generic",
+            "--title",
+            "Should drop",
+            "--flush",
+            "--json",
+        )
+        self.assertEqual(r_enq.returncode, 0, r_enq.stderr)
+        payload = json.loads(r_enq.stdout)
+        self.assertFalse(payload["created"])
+        self.assertTrue(payload["dropped"])
+        self.assertIsNone(payload["notification"])
+
+        st = json.loads(self.run_cli("status", "--json").stdout)
+        self.assertFalse(st["delivery_enabled"])
+        self.assertTrue(st["drop_when_paused"])
+        self.assertEqual(st["notification_counts"].get("pending", 0), 0)
+
+        # Switch back to queue-when-paused and confirm queueing resumes
+        self.run_cli("init", "--queue-when-paused")
+        r_enq2 = self.run_cli(
+            "enqueue",
+            "--dedupe-key",
+            "drop:2",
+            "--kind",
+            "generic",
+            "--title",
+            "Should queue",
+            "--json",
+        )
+        self.assertEqual(r_enq2.returncode, 0, r_enq2.stderr)
+        self.assertTrue(json.loads(r_enq2.stdout)["created"])
+        st2 = json.loads(self.run_cli("status", "--json").stdout)
+        self.assertFalse(st2["drop_when_paused"])
+        self.assertEqual(st2["notification_counts"]["pending"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -288,6 +288,7 @@ def load_status_snapshot(
     """Assemble live status snapshot of config, outbox counts, gateway, and managed units."""
     cfg = load_config(state_dir)
     delivery_enabled = bool(cfg.get("delivery_enabled", True))
+    drop_when_paused = bool(cfg.get("drop_when_paused", False))
     enable_ci_watch = bool(cfg.get("enable_ci_watch", True))
     enable_work_tracker = bool(cfg.get("enable_work_tracker", True))
     routes = cfg.get("routes") if isinstance(cfg.get("routes"), dict) else {}
@@ -354,7 +355,10 @@ def load_status_snapshot(
 
     issues: list[str] = []
     if not delivery_enabled:
-        issues.append("Discord 발송이 일시 중지되어 있습니다. 새 알림은 pending으로 보관됩니다.")
+        if drop_when_paused:
+            issues.append("Discord 발송이 일시 중지되어 있으며, 새 알림은 pending으로 쌓지 않고 버립니다.")
+        else:
+            issues.append("Discord 발송이 일시 중지되어 있습니다. 새 알림은 pending으로 보관됩니다.")
     if notify_unit and notify_unit.get("active_state") != "active":
         issues.append(f"hermes-notify.service가 실행 중이 아닙니다 ({notify_unit.get('active_state')}).")
     if delivery_enabled and gateway_unit and gateway_unit.get("active_state") != "active":
@@ -381,6 +385,7 @@ def load_status_snapshot(
             "repo": cfg.get("repo"),
             "default_target": cfg.get("default_target"),
             "delivery_enabled": delivery_enabled,
+            "drop_when_paused": drop_when_paused,
             "enable_ci_watch": enable_ci_watch,
             "enable_work_tracker": enable_work_tracker,
             "routes_count": len(routes),

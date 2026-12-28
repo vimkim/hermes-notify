@@ -66,6 +66,13 @@ def enqueue_notification(
     clean_ticket = (ticket or "").strip()
     clean_action_code = (action_code or "").strip()
     resolved_target = resolve_target(cfg, kind=clean_kind, explicit_target=target or None)
+    if not bool(cfg.get("delivery_enabled", True)) and bool(cfg.get("drop_when_paused", False)):
+        return {
+            "created": False,
+            "dropped": True,
+            "reason": "delivery_disabled_drop",
+            "notification": None,
+        }
     repo = cfg.get("repo") or DEFAULT_REPO
     now = utc_now()
 

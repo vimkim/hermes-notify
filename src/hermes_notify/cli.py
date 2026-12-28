@@ -99,6 +99,9 @@ def build_parser() -> argparse.ArgumentParser:
     deliv_group = p_init.add_mutually_exclusive_group()
     deliv_group.add_argument("--enable-delivery", dest="delivery_enabled", action="store_true", default=None)
     deliv_group.add_argument("--disable-delivery", dest="delivery_enabled", action="store_false", default=None)
+    drop_group = p_init.add_mutually_exclusive_group()
+    drop_group.add_argument("--drop-when-paused", dest="drop_when_paused", action="store_true", default=None)
+    drop_group.add_argument("--queue-when-paused", dest="drop_when_paused", action="store_false", default=None)
     ci_group = p_init.add_mutually_exclusive_group()
     ci_group.add_argument("--enable-ci-watch", dest="enable_ci_watch", action="store_true", default=None)
     ci_group.add_argument("--disable-ci-watch", dest="enable_ci_watch", action="store_false", default=None)
@@ -267,6 +270,7 @@ def _handle_status(state_dir: Path, as_json: bool) -> int:
         "default_target": cfg.get("default_target"),
         "routes": cfg.get("routes", {}),
         "delivery_enabled": bool(cfg.get("delivery_enabled", True)),
+        "drop_when_paused": bool(cfg.get("drop_when_paused", False)),
         "enable_ci_watch": bool(cfg.get("enable_ci_watch", True)),
         "enable_work_tracker": bool(cfg.get("enable_work_tracker", True)),
         "ci_watch_cursor": int(cursor_raw) if cursor_raw is not None else None,
@@ -297,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
                 work_tracker_bin=args.work_tracker_bin,
                 repo=args.repo,
                 delivery_enabled=args.delivery_enabled,
+                drop_when_paused=args.drop_when_paused,
                 enable_ci_watch=args.enable_ci_watch,
                 enable_work_tracker=args.enable_work_tracker,
                 ci_watch_cursor=args.ci_watch_cursor,
