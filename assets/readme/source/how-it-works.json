@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "hermes-notify outbox and web dashboard",
+    "locale": "en",
+    "output": "how-it-works.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/vimkim/hermes-notify.git",
+      "provider": "github",
+      "revision": "cd26c2c6eb3003b29d31135418c80470bd03db2c"
+    }
+  },
+  "layout": { "mode": "grid" },
+  "components": [
+    {
+      "id": "cli",
+      "type": "frontend",
+      "icon": "terminal",
+      "label": "CLI callers",
+      "sublabel": "enqueue / flush / resolve",
+      "row": 0,
+      "col": 0,
+      "sources": [
+        { "path": "src/hermes_notify/cli.py", "line": 74, "end_line": 189 }
+      ]
+    },
+    {
+      "id": "ci_watch",
+      "type": "external",
+      "icon": "eye",
+      "label": "cubrid-ci-watch",
+      "sublabel": "events --after cursor",
+      "row": 1,
+      "col": 0,
+      "sources": [
+        { "path": "src/hermes_notify/ci_watch.py", "line": 45, "end_line": 61 }
+      ]
+    },
+    {
+      "id": "browser",
+      "type": "frontend",
+      "icon": "globe",
+      "label": "Web clients",
+      "sublabel": "GET / · POST /api/*",
+      "row": 2,
+      "col": 0,
+      "sources": [
+        { "path": "src/hermes_notify/web_server.py", "line": 214, "end_line": 265 }
+      ]
+    },
+    {
+      "id": "outbox",
+      "type": "backend",
+      "icon": "server",
+      "label": "Outbox & tick loop",
+      "sublabel": "flock · render <=1900c",
+      "row": 0,
+      "col": 1,
+      "sources": [
+        { "path": "src/hermes_notify/outbox.py", "line": 35, "end_line": 85 },
+        { "path": "src/hermes_notify/outbox.py", "line": 190, "end_line": 289 },
+        { "path": "src/hermes_notify/ci_watch.py", "line": 215, "end_line": 300 }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "icon": "database",
+      "label": "notify.sqlite3",
+      "sublabel": "WAL · dedupe_key · meta",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        { "path": "src/hermes_notify/db.py", "line": 21, "end_line": 48 },
+        { "path": "src/hermes_notify/db.py", "line": 136, "end_line": 165 }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "icon": "gateway",
+      "label": "hermes-notify-web",
+      "sublabel": ":8777 · /arch · /api-docs",
+      "row": 2,
+      "col": 1,
+      "sources": [
+        { "path": "src/hermes_notify/web_server.py", "line": 105, "end_line": 140 },
+        { "path": "src/hermes_notify/web_server.py", "line": 214, "end_line": 246 },
+        { "path": "src/hermes_notify/web_openapi.py", "line": 17, "end_line": 45 }
+      ]
+    },
+    {
+      "id": "discord",
+      "type": "external",
+      "icon": "mail",
+      "label": "hermes send",
+      "sublabel": "Discord channels",
+      "row": 0,
+      "col": 2,
+      "sources": [
+        { "path": "src/hermes_notify/outbox.py", "line": 156, "end_line": 189 }
+      ]
+    },
+    {
+      "id": "cfg",
+      "type": "database",
+      "icon": "doc",
+      "label": "config.json",
+      "sublabel": "routes · pause flags",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        { "path": "src/hermes_notify/db.py", "line": 213, "end_line": 295 }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "icon": "lock",
+      "label": "web-token (0600)",
+      "sublabel": "Bearer & HttpOnly cookie",
+      "row": 2,
+      "col": 2,
+      "sources": [
+        { "path": "src/hermes_notify/web_auth.py", "line": 14, "end_line": 45 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "hermes-notify runtime (stdlib)",
+      "wraps": ["outbox", "db", "web"]
+    }
+  ],
+  "connections": [
+    { "id": "cli-outbox", "from": "cli", "to": "outbox", "label": "enqueue / flush", "variant": "emphasis" },
+    { "id": "ci-outbox", "from": "ci_watch", "to": "outbox", "label": "15s tick events", "variant": "default" },
+    { "id": "outbox-db", "from": "outbox", "to": "db", "label": "claim / sent / unknown", "variant": "emphasis" },
+    { "id": "outbox-cfg", "from": "outbox", "to": "cfg", "label": "routes & flags", "variant": "dashed" },
+    { "id": "outbox-discord", "from": "outbox", "to": "discord", "label": "send card", "variant": "emphasis" },
+    { "id": "browser-web", "from": "browser", "to": "web", "label": "HTTP UI & API", "variant": "default" },
+    { "id": "web-db", "from": "web", "to": "db", "label": "mode=ro read", "variant": "default" },
+    { "id": "web-cfg", "from": "web", "to": "cfg", "label": "POST settings", "variant": "dashed" },
+    { "id": "web-auth", "from": "web", "to": "auth", "label": "verify writes", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Fail-Closed Outbox",
+      "items": [
+        "Interrupted claims, timeouts, and bad JSON stay unknown instead of auto-retrying",
+        "When delivery_enabled is false, drop_when_paused skips queueing new rows"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "CI Watch & Web Safety",
+      "items": [
+        "Same-tick early failures are suppressed on terminal or superseded events",
+        "GET routes open notify.sqlite3 read-only; POST routes require 0600 web-token"
+      ]
+    }
+  ]
+}

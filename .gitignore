@@ -6,3 +6,5 @@ __pycache__/
 .omc/
 docs/*.finalize*.json
 docs/*.delivery.json
+assets/readme/source/*.finalize*.json
+assets/readme/source/*.delivery.json
